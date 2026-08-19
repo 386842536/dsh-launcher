@@ -1,0 +1,3 @@
+#!/bin/bash
+# fake `open` for tests — logs instead of opening a browser
+echo "OPEN: $*" >>"${TEST_DIR}/open.log"

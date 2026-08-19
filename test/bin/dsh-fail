@@ -1,0 +1,4 @@
+#!/bin/bash
+# fake failing `dsh` for tests — exits immediately
+echo "fake dsh FAILED" >>"${FAKE_DSH_MARK:-/tmp/fake-dsh.out}"
+exit 1

@@ -1,0 +1,23 @@
+#!/bin/bash
+# fake osascript for tests
+#  - display notification → 记入 osascript.log，不消耗按钮队列
+#  - display dialog       → 从按钮队列文件取一个按钮返回；队列空则用 TEST_OSA_BUTTON
+if [ "${1:-}" = "-e" ]; then
+  case "$2" in
+    *"display notification"*)
+      echo "NOTIFY: $2" >>"${TEST_DIR:-/tmp}/osascript.log"
+      exit 0
+      ;;
+  esac
+fi
+Q="${TEST_OSA_QUEUE:-}"
+if [ -n "$Q" ] && [ -f "$Q" ]; then
+  B="$(head -1 "$Q" 2>/dev/null)"
+  REST="$(tail -n +2 "$Q" 2>/dev/null)"
+  printf '%s\n' "$REST" >"$Q" 2>/dev/null
+  if [ -n "$B" ]; then
+    printf '%s\n' "$B"
+    exit 0
+  fi
+fi
+printf '%s\n' "${TEST_OSA_BUTTON:-现有版本运行}"

@@ -1,0 +1,29 @@
+#!/bin/bash
+# fake npm for tests
+#  npm view ...            → 输出 FAKE_NPM_LATEST（默认 0.1.0-rc.7）
+#  npm install -g ...@V    → 写入版本文件并放置 dsh-stub，模拟安装成功
+echo "NPM: $*" >>"${FAKE_NPM_LOG:-/tmp/fake-npm.log}"
+case "${1:-}" in
+  view)
+    printf '%s\n' "${FAKE_NPM_LATEST:-0.1.0-rc.7}"
+    ;;
+  install)
+    SPEC="latest"
+    for a in "$@"; do
+      case "$a" in
+        @deepseek-ai/dsh@*) SPEC="${a##*@}" ;;
+      esac
+    done
+    VERSION="${FAKE_NPM_LATEST:-0.1.0-rc.7}"
+    [ "$SPEC" != "latest" ] && VERSION="$SPEC"
+    if [ -n "${DSH_STUB_VERSION_FILE:-}" ]; then
+      printf '%s\n' "$VERSION" >"$DSH_STUB_VERSION_FILE"
+    fi
+    if [ -n "${TEST_DIR:-}" ]; then
+      cp "$TEST_DIR/bin/dsh-stub" "$HOME/.npm-global/bin/dsh" 2>/dev/null
+      chmod 755 "$HOME/.npm-global/bin/dsh" 2>/dev/null
+    fi
+    echo "fake npm: installed dsh@$VERSION"
+    ;;
+  *) exit 1 ;;
+esac

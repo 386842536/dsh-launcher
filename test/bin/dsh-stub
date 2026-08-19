@@ -1,0 +1,33 @@
+#!/bin/bash
+# fake dsh for tests
+#  dsh --version        → 输出版本（DSH_STUB_VERSION_FILE 内容，默认 0.1.0-rc.7）
+#  dsh web --port N ... → 绑定端口 N 并保持 40 秒（模拟 dsh web 服务）
+V="0.1.0-rc.7"
+if [ -n "${DSH_STUB_VERSION_FILE:-}" ] && [ -f "$DSH_STUB_VERSION_FILE" ]; then
+  V="$(cat "$DSH_STUB_VERSION_FILE")"
+fi
+if [ "${1:-}" = "--version" ]; then
+  printf '%s\n' "$V"
+  exit 0
+fi
+PORT=3080
+prev=""
+for a in "$@"; do
+  [ "$prev" = "--port" ] && PORT="$a"
+  prev="$a"
+done
+exec python3 -c "
+import socket, time
+s = socket.socket()
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+s.bind(('127.0.0.1', $PORT))
+s.listen(1)
+s.settimeout(0.2)
+end = time.time() + 40
+while time.time() < end:
+    try:
+        c, _ = s.accept()
+        c.close()
+    except socket.timeout:
+        pass
+"
